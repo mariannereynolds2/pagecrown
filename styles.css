@@ -594,3 +594,4 @@
 
 /* New picks by genre */
 .genre-picks{padding:80px 0}.genre-shelf{font-family:'Playfair Display',serif;font-weight:500;font-size:28px;margin:40px 0 20px}
+@media(min-width:901px){.genre-picks .pick-grid{grid-template-columns:repeat(3,minmax(0,240px));justify-content:center;gap:32px}.genre-shelf{text-align:center}}
