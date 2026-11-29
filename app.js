@@ -39,3 +39,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// Join the club (preview only, nothing is stored)
+document.addEventListener('DOMContentLoaded', () => {
+  const jf = document.getElementById('join-form');
+  if (!jf) return;
+  jf.addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('join-result').textContent = 'Thank you. This is a preview, so nothing was saved yet.';
+    jf.reset();
+  });
+});

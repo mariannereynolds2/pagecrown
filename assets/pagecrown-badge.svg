@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Pagecrown Pick badge">
+<defs><path id="t" d="M22 100 A78 78 0 0 1 178 100"/><path id="b" d="M14 100 A86 86 0 0 0 186 100"/></defs>
+<circle cx="100" cy="100" r="96" fill="#1D1A3A" stroke="#D7B66E" stroke-width="5"/>
+<circle cx="100" cy="100" r="62" fill="#D7B66E"/>
+<circle cx="100" cy="100" r="58" fill="none" stroke="#1D1A3A" stroke-width="1.2"/>
+<text font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="17" letter-spacing="5" fill="#E3B54F" text-anchor="middle"><textPath href="#t" startOffset="50%">PAGECROWN</textPath></text>
+<text font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="13" letter-spacing="4" fill="#E3B54F" text-anchor="middle"><textPath href="#b" startOffset="50%">READERS&#8217; PICK</textPath></text>
+<g fill="#1D1A3A"><path d="M70 118 L66 82 L86 98 L100 74 L114 98 L134 82 L130 118 Z"/><rect x="70" y="121" width="60" height="8" rx="2"/><circle cx="66" cy="79" r="4"/><circle cx="100" cy="70" r="4"/><circle cx="134" cy="79" r="4"/></g>
+<g fill="#E3B54F"><circle cx="18" cy="100" r="3"/><circle cx="182" cy="100" r="3"/></g>
+</svg>
