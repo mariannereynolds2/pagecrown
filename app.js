@@ -50,3 +50,16 @@ document.addEventListener('DOMContentLoaded', () => {
     jf.reset();
   });
 });
+
+// Contact form (preview only)
+document.addEventListener('DOMContentLoaded', () => {
+  const cf = document.getElementById('contact-form');
+  if (!cf) return;
+  cf.addEventListener('submit', e => {
+    e.preventDefault();
+    const r = document.getElementById('contact-result');
+    r.textContent = 'Thank you. This is a preview, so your message was not sent yet.';
+    r.classList.add('visible');
+    cf.reset();
+  });
+});
