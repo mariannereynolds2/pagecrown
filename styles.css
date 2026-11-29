@@ -591,3 +591,6 @@
 .contact-layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:60px;padding-top:80px;padding-bottom:100px;align-items:start}.contact-cards article{border-top:1px solid var(--line);padding:26px 0;display:grid;grid-template-columns:56px 1fr;gap:6px 14px}.contact-cards article:last-child{border-bottom:1px solid var(--line)}.contact-cards span{font-family:'Playfair Display',serif;font-size:26px;color:#b18e4c;grid-row:span 2}.contact-cards h3{font-family:'Playfair Display',serif;font-size:23px;font-weight:500;margin:0}.contact-cards p{font-size:13px;line-height:1.9;color:#777;margin:0}
 @media(max-width:900px){.genre-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.highlight-grid{grid-template-columns:1fr}.footer-grid{grid-template-columns:1fr 1fr}.footer-about{grid-column:1/-1}.badge-grid,.contact-layout{grid-template-columns:1fr;gap:40px}.genres-section,.highlights{padding:70px 0}}
 @media(max-width:520px){.genre-tiles{grid-template-columns:1fr}.brand-emblem{width:44px!important;height:44px!important}}
+
+/* New picks by genre */
+.genre-picks{padding:80px 0}.genre-shelf{font-family:'Playfair Display',serif;font-weight:500;font-size:28px;margin:40px 0 20px}
