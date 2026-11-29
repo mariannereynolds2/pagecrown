@@ -612,3 +612,4 @@
 .pop-text{font-size:14px;line-height:1.8;color:#55555f}
 .pop-links{display:flex;flex-wrap:wrap;gap:10px}.pop-links a{background:var(--indigo);color:var(--gold);font-size:12px;font-weight:700;padding:11px 14px}
 @media(max-width:600px){.book-pop{padding:44px 22px 24px}.pop-grid{grid-template-columns:1fr;gap:20px}.pop-cover{width:160px;margin:auto}.book-pop h2{font-size:26px}}
+.award-picks+.award-picks{border-top:1px solid #ddd7ca}
