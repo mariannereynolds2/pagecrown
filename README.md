@@ -5,7 +5,7 @@ A responsive static-site starter for Pagecrown, including:
 - How It Works page with the monthly award process and fairness principles
 - Author submission form (browser-only demo storage)
 - Monthly ballot pre-launch page
-- Original editorial hero image in `assets/hero-reader.png`
+- Original editorial hero image in `assets/hero-reader.jpg`
 
 ## Preview locally
 Open `index.html` in a browser, or run a local static server from this folder:
