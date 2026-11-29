@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore Books | Pagecrown</title>
+<meta name="description" content="Explore books and discover your next great read with Pagecrown.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="index.html" aria-label="Pagecrown home">
+  <span class="brand-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M12 23l10 9 10-17 10 17 10-9-5 24H17z" fill="currentColor"/><path d="M18 52h28M21 56h22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 53c7-4 13-4 20 0 7-4 13-4 20 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="brand-wordmark">PAGECROWN<small>READ · VOTE · CELEBRATE</small></span>
+</a><div class="mobile-menu"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><i></i><i></i></button><nav class="main-nav"><a href="index.html">Home</a><a href="books.html" aria-current="page">Books</a><a href="how-it-works.html">How it works</a><a href="winners.html">Winners</a><a href="authors.html">For authors</a><a href="submit.html" class="nav-cta">Enter your book</a></nav></div></header>
+<main class="books-page">
+  <section class="books-intro">
+    <span class="eyebrow">THE PAGECROWN BOOKSHELF</span>
+    <h1>Find your next <em>great read.</em></h1>
+    <p>Browse the collection, discover stories and authors, and open any book to learn more.</p>
+    <div class="books-search"><label for="bookSearch">Search the bookshelf</label><input id="bookSearch" type="search" placeholder="Search by book title or author..."></div>
+  </section>
+  <section class="books-catalogue" aria-label="All books">
+    <div class="catalogue-heading"><h2>Explore the collection</h2><span id="bookCount"></span></div>
+    <div class="books-grid" id="booksGrid"></div>
+    <p class="no-books" id="noBooks" hidden>No books match that search. Try another title or author.</p>
+  </section>
+</main>
+<footer class="site-footer"><div class="footer-brand">PAGECROWN</div><p>Read widely. Vote thoughtfully. Celebrate great books.</p></footer>
+<script src="app.js"></script>
+<script src="books.js"></script>
+</body></html>
