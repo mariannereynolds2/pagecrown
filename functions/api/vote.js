@@ -2,6 +2,7 @@
 // Needs a KV binding named VOTES. See README_BALLOT.md for setup.
 import "../../ballot-config.js";
 import { readTally, addToTally } from "../../shared/tally.js";
+import { voteStore } from "../../shared/store.js";
 
 const CONFIG = globalThis.BALLOT_CONFIG;
 // Most ballots accepted from one internet connection (homes, offices and mobile networks are shared).
@@ -26,9 +27,10 @@ function normaliseEmail(email) {
 
 // Public live counts. Only totals are returned, never emails.
 export async function onRequestGet({ env }) {
-  if (!env.VOTES) return json({ ok: true, configured: false });
+  const store = voteStore(env);
+  if (!store) return json({ ok: true, configured: false });
   try {
-    return json({ ok: true, configured: true, ballot: CONFIG.id, ...(await readTally(env.VOTES, CONFIG.id)) });
+    return json({ ok: true, configured: true, ballot: CONFIG.id, ...(await readTally(store, CONFIG.id)) });
   } catch {
     return json({ ok: false, configured: true, error: "counts_unavailable" }, 503);
   }
@@ -36,7 +38,8 @@ export async function onRequestGet({ env }) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  if (!env.VOTES) return json({ error: "not_configured" }, 503);
+  const store = voteStore(env);
+  if (!store) return json({ error: "not_configured" }, 503);
 
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return json({ error: "bad_request" }, 403);
@@ -75,32 +78,32 @@ export async function onRequestPost(context) {
 
   // One email, one ballot.
   const key = `vote:${ballot}:${await sha(normaliseEmail(email))}`;
-  if (await env.VOTES.get(key)) return json({ error: "already_voted" }, 409);
+  if (await store.get(key)) return json({ error: "already_voted" }, 409);
 
   // One device, one ballot: the same browser on the same connection, even in a private window.
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const agent = request.headers.get("user-agent") || "";
   const salt = env.IP_SALT || "pagecrown";
   const deviceKey = `device:${ballot}:${(await sha([ip, agent, ballot, salt].join("|"))).slice(0, 32)}`;
-  if (await env.VOTES.get(deviceKey)) return json({ error: "already_voted" }, 409);
+  if (await store.get(deviceKey)) return json({ error: "already_voted" }, 409);
 
   const ipKey = `ip:${ballot}:${(await sha(ip + ":" + ballot + ":" + salt)).slice(0, 32)}`;
-  const seen = parseInt((await env.VOTES.get(ipKey)) || "0", 10);
+  const seen = parseInt((await store.get(ipKey)) || "0", 10);
   if (seen >= NETWORK_LIMIT) return json({ error: "too_many" }, 429);
 
   const at = new Date().toISOString();
   const ttl = { expirationTtl: 60 * 60 * 24 * 45 };
   try {
-    await env.VOTES.put(key, "1", { metadata: { e: email, c: choices, t: at, n: body.newsletter ? 1 : 0 } });
+    await store.put(key, "1", { metadata: { e: email, c: choices, t: at, n: body.newsletter ? 1 : 0 } });
   } catch {
     return json({ error: "save_failed" }, 503);
   }
   // The vote is saved; a failure below must not tell the voter otherwise.
   let tally = null;
   try {
-    await env.VOTES.put(deviceKey, "1", ttl);
-    await env.VOTES.put(ipKey, String(seen + 1), ttl);
-    tally = await addToTally(env.VOTES, ballot, choices);
+    await store.put(deviceKey, "1", ttl);
+    await store.put(ipKey, String(seen + 1), ttl);
+    tally = await addToTally(store, ballot, choices);
   } catch {}
 
   // Optional: email you each vote (needs RESEND_API_KEY and NOTIFY_EMAIL).

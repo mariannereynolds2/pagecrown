@@ -6,6 +6,10 @@
   const lockKey = 'pagecrown_voted_' + C.id;
   const cookieName = 'pc_voted_' + C.id + '_c';
   const started = Date.now();
+  const draftKey = 'pagecrown_draft_' + C.id;
+  let skew = 0;          // difference between the server clock and this device's clock
+  let offline = false;   // true when the server says votes cannot be saved
+  const now = () => Date.now() + skew;
   const params = new URLSearchParams(location.search);
   const preview = params.get('preview') === '1';
   const choices = {};
@@ -21,29 +25,42 @@
     document.cookie = cookieName + '=1; max-age=5184000; path=/; samesite=lax';
   }
   function phase() {
-    const now = Date.now();
-    if (now < Date.parse(C.opens)) return preview ? 'open' : 'soon';
-    if (now > Date.parse(C.closes)) return preview ? 'open' : 'closed';
+    const t = now();
+    if (t < Date.parse(C.opens)) return preview ? 'open' : 'soon';
+    if (t > Date.parse(C.closes)) return preview ? 'open' : 'closed';
     return 'open';
   }
-  function left() {
-    const ms = Date.parse(C.closes) - Date.now();
-    const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
-    if (ms <= 0) return 'Voting has closed';
-    return 'Voting closes in ' + (d ? d + (d === 1 ? ' day ' : ' days ') : '') + h + (h === 1 ? ' hour' : ' hours');
-  }
 
-  const mine = savedVote();
+  let mine = savedVote();
   let ph = phase();
   const readonly = ph !== 'open' || mine !== null;
 
-  // ----- status banner -----
+  // ----- status banner with live countdown -----
+  const localTime = d => new Date(d).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   function status() {
-    let tone = 'open', title = left(), note = 'Choose your favourites below, then add your email to submit.';
-    if (mine !== null) { tone = 'done'; title = 'You have already voted'; note = 'Thank you. Each browser and email can vote once, so this ballot is closed for you.'; }
-    else if (ph === 'soon') { tone = 'soon'; title = 'Voting opens on ' + fmt(C.opens); note = 'Browse the nominees now. The ballot unlocks when voting opens.'; }
+    let tone = 'open', title = 'Voting closes in', note = 'Choose your books, add your email, tick the box and press Submit.';
+    if (ph === 'soon') { tone = 'soon'; title = 'Voting opens in'; note = 'Opens ' + localTime(C.opens) + ' (your time).'; }
     else if (ph === 'closed') { tone = 'closed'; title = 'Voting has closed'; note = 'Thank you for taking part. The results will be announced soon.'; }
-    $('#bStatus').innerHTML = '<div class="section-wrap bstatus-in ' + tone + '"><span class="status-dot"></span><div><strong>' + esc(title) + '</strong><small>' + esc(note) + '</small></div><span class="bstatus-title">' + esc(C.title) + '</span></div>';
+    else if (mine !== null) { tone = 'done'; note = 'Your vote is recorded. Watch the live counts until voting ends.'; }
+    if (offline && ph === 'open' && mine === null) { tone = 'closed'; note = 'Votes cannot be saved right now. Please come back shortly.'; }
+    const clock = ph === 'closed' ? '' : '<div class="bclock" role="timer" aria-label="Time remaining">' +
+      ['Days', 'Hours', 'Minutes', 'Seconds'].map(u => '<span><b id="bT' + u + '">--</b><small>' + u + '</small></span>').join('') + '</div>' +
+      (ph === 'open' ? '<p class="bdeadline">Ends ' + esc(localTime(C.closes)) + ' (your time)</p>' : '');
+    $('#bStatus').innerHTML = '<div class="section-wrap bcount ' + tone + '"><span class="bstatus-title">' + esc(C.title) + '</span><h2>' + esc(title) + '</h2>' + clock + '<p class="bnote">' + esc(note) + '</p></div>';
+    tick();
+  }
+  function tick() {
+    const p = phase();
+    if (p !== ph) {            // the deadline passed while the page was open
+      ph = p;
+      if (p === 'closed') { $('#bDetails').hidden = true; $('#bProg').hidden = true; lockChoices(mine || choices); status(); }
+      else location.reload();
+      return;
+    }
+    if (!$('#bTSeconds')) return;
+    const s = Math.max(0, Math.floor((Date.parse(ph === 'soon' ? C.opens : C.closes) - now()) / 1000));
+    const parts = { Days: Math.floor(s / 86400), Hours: Math.floor(s % 86400 / 3600), Minutes: Math.floor(s % 3600 / 60), Seconds: s % 60 };
+    for (const u in parts) $('#bT' + u).textContent = String(parts[u]).padStart(2, '0');
   }
 
   // ----- categories -----
@@ -74,8 +91,28 @@
     $('#bCount').textContent = n + ' of ' + total + ' categories chosen';
     $('#bFill').style.width = (total ? n / total * 100 : 0) + '%';
     const email = $('#bEmail').value.trim();
-    const ok = n > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && $('#bConsent').checked;
-    $('#bSubmit').disabled = !ok;
+    const need = [];
+    if (!n) need.push('choose at least one book');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) need.push('enter your email');
+    if (!$('#bConsent').checked) need.push('tick the agreement box');
+    $('#bSubmit').disabled = need.length > 0 || offline;
+    $('#bHint').textContent = offline ? 'Votes cannot be saved right now.' : need.length ? 'To submit: ' + need.join(', ') + '.' : 'Ready. Press Submit my ballot to save your vote.';
+    $('#bFinish').hidden = !n;
+  }
+  // Unsent choices survive a reload.
+  function saveDraft() {
+    try { localStorage.setItem(draftKey, JSON.stringify({ choices, email: $('#bEmail').value, consent: $('#bConsent').checked, news: $('#bNews').checked })); } catch (e) {}
+  }
+  function restoreDraft() {
+    let d;
+    try { d = JSON.parse(localStorage.getItem(draftKey)); } catch (e) {}
+    if (!d) return;
+    document.querySelectorAll('.bcard input').forEach(input => {
+      const cat = input.closest('.bcat');
+      if (d.choices && d.choices[cat.dataset.genre] === input.value) { input.checked = true; choices[cat.dataset.genre] = input.value; cat.classList.add('chosen'); }
+    });
+    $('#bEmail').value = d.email || ''; $('#bConsent').checked = !!d.consent; $('#bNews').checked = !!d.news;
+    if (Object.keys(choices).length) message('Your choices are kept, but not submitted yet.');
   }
   function message(text, bad) { const m = $('#bMsg'); m.textContent = text; m.className = 'bmsg' + (bad ? ' bad' : ''); }
 
@@ -116,13 +153,26 @@
     });
     $('#bTotal').textContent = shown.voters + (shown.voters === 1 ? ' reader has voted' : ' readers have voted');
   }
+  function setOffline(value) {
+    if (offline === value) return;
+    offline = value;
+    status();
+    if (!readonly && ph === 'open' && mine === null) progress();
+  }
   async function loadCounts() {
-    try {
-      const res = await fetch(C.endpoint, { cache: 'no-store' });
-      const out = await res.json();
-      if (out.configured === false) { $('#bTotal').textContent = 'Vote counts are not connected yet.'; return; }
-      if (out.ballot === C.id) showCounts(out);
-    } catch (err) {}
+    let res;
+    try { res = await fetch(C.endpoint, { cache: 'no-store' }); } catch (err) { return; }
+    const server = Date.parse(res.headers.get('date'));
+    if (server && Math.abs(server - Date.now()) > 5000) skew = server - Date.now();
+    const out = await res.json().catch(() => null);
+    // No readable answer on a missing page, or no vote store: nothing can be saved.
+    if ((!out && res.status < 500) || (out && out.configured === false)) {
+      setOffline(true);
+      $('#bTotal').textContent = out ? 'Voting is not connected yet (vote store missing).' : 'Voting is not connected yet (vote service missing).';
+      return;
+    }
+    if (out && out.configured) setOffline(false);
+    if (out && out.ballot === C.id) showCounts(out);
   }
 
   // ----- init -----
@@ -130,17 +180,20 @@
   if (mine !== null) { showDone(mine, 'Thank you for voting', 'Your ballot is in. Come back when the results are announced.'); }
   loadCounts();
   setInterval(() => { if (!document.hidden) loadCounts(); }, 60000);
+  setInterval(tick, 1000);
   if (readonly) { $('#bDetails').hidden = true; $('#bProg').hidden = true; lockChoices(mine); }
   else {
-    setInterval(() => { if (phase() === 'open') status(); }, 60000);
+    $('#bFinish').addEventListener('click', () => { $('#bDetails').scrollIntoView({ behavior: 'smooth' }); });
+    restoreDraft();
     $('#bCats').addEventListener('change', e => {
       if (!e.target.matches('input[type=radio]')) return;
       const cat = e.target.closest('.bcat');
       choices[cat.dataset.genre] = e.target.value;
-      cat.classList.add('chosen'); progress();
+      cat.classList.add('chosen'); message(''); progress(); saveDraft();
     });
-    $('#bEmail').addEventListener('input', progress);
-    $('#bConsent').addEventListener('change', progress);
+    $('#bEmail').addEventListener('input', () => { progress(); saveDraft(); });
+    $('#bConsent').addEventListener('change', () => { progress(); saveDraft(); });
+    $('#bNews').addEventListener('change', saveDraft);
     progress();
     $('#ballotForm').addEventListener('submit', async e => {
       e.preventDefault();
@@ -148,11 +201,11 @@
       try {
         const res = await fetch(C.endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ballot: C.id, email: $('#bEmail').value.trim(), choices, newsletter: $('#bNews').checked, company: $('#bCompany').value, elapsed: Date.now() - started }) });
         const out = await res.json().catch(() => ({}));
-        if (res.ok && out.ok) { remember(choices); showDone(choices, 'Your vote is in', 'Thank you for helping choose this month\u2019s reading list. The live counts are below.'); showCounts(out.tally); loadCounts(); window.scrollTo({ top: 0, behavior: 'smooth' }); status(); return; }
-        if (res.status === 409) { remember({}); showDone({}, 'You have already voted', 'This browser, device or email address has already voted in this ballot. Each person can vote once.'); return; }
+        if (res.ok && out.ok) { mine = Object.assign({}, choices); remember(choices); try { localStorage.removeItem(draftKey); } catch (err) {} showDone(choices, 'Your vote is in', 'Thank you for helping choose this month\u2019s reading list. The live counts are below.'); showCounts(out.tally); loadCounts(); window.scrollTo({ top: 0, behavior: 'smooth' }); status(); return; }
+        if (res.status === 409) { mine = {}; remember({}); status(); showDone({}, 'You have already voted', 'This browser, device or email address has already voted in this ballot. Each person can vote once.'); return; }
         const errors = { bad_email: 'Please enter a valid, permanent email address.', no_choices: 'Choose at least one book first.', too_fast: 'That was quick. Please take a moment to look at the books and try again.', not_open: 'Voting has not opened yet.', closed: 'Voting has closed.', too_many: 'This internet connection has reached the voting limit for this ballot.', save_failed: 'Your vote could not be saved just now. Please try again later.', not_configured: 'Voting is not connected yet. Please try again soon.' };
-        message(errors[out.error] || 'We could not record your vote. Please try again.', true);
-      } catch (err) { message('We could not reach the voting service. Please check your connection and try again.', true); }
+        message('Not saved. ' + (errors[out.error] || 'We could not record your vote (error ' + res.status + '). Please try again.'), true);
+      } catch (err) { message('Not saved. We could not reach the voting service. Please check your connection and try again.', true); }
       btn.textContent = 'Submit my ballot'; progress();
     });
   }
