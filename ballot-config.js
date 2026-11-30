@@ -6,6 +6,15 @@ globalThis.BALLOT_CONFIG = {
   opens: '2026-11-30T00:00:00Z',         // voting window (UTC)
   closes: '2026-12-06T23:59:59Z',
   endpoint: '/api/vote',
+  // Votes that readers sent by email. Put the real totals here, one number per book (slug).
+  // They are added to the votes made on the website.
+  emailVotes: {
+    voters: 0,                           // how many different people emailed their votes
+    note: 'Totals include votes readers sent us by email.',
+    counts: {
+      // 'blood-auction': 0,
+    }
+  },
   categories: [
     { genre: 'Romance',          nominees: ['blood-auction', 'true-to-your-boots', 'wilde-type'] },
     { genre: 'Science Fiction',  nominees: ['control-raj-agrawal', 'eco-reign', 'the-language-of-corpses'] },

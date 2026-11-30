@@ -144,18 +144,22 @@
       shown.voters = Math.max(shown.voters, t.voters || 0);
       Object.entries(t.counts).forEach(([slug, n]) => { shown.counts[slug] = Math.max(shown.counts[slug] || 0, n); });
     }
+    const em = C.emailVotes || {}, emCounts = em.counts || {};
+    const emTotal = Object.values(emCounts).reduce((s, n) => s + n, 0);
     C.categories.forEach(cat => {
-      const total = cat.nominees.reduce((sum, slug) => sum + (shown.counts[slug] || 0), 0);
+      const total = cat.nominees.reduce((sum, slug) => sum + (shown.counts[slug] || 0) + (emCounts[slug] || 0), 0);
       cat.nominees.forEach(slug => {
         const el = document.querySelector('[data-votes="' + slug + '"]');
         if (!el) return;
-        const n = shown.counts[slug] || 0, pct = total ? Math.round(n / total * 100) : 0;
+        const n = (shown.counts[slug] || 0) + (emCounts[slug] || 0), pct = total ? Math.round(n / total * 100) : 0;
         el.hidden = false;
         el.querySelector('b').textContent = n + (n === 1 ? ' vote' : ' votes') + (total ? ' \u00b7 ' + pct + '%' : '');
         el.querySelector('em').style.width = pct + '%';
       });
     });
-    $('#bTotal').textContent = shown.voters + (shown.voters === 1 ? ' reader has voted' : ' readers have voted');
+    const people = shown.voters + (em.voters || 0);
+    $('#bTotal').textContent = people + (people === 1 ? ' reader has voted' : ' readers have voted');
+    if (emTotal > 0 && !document.getElementById('bEmailNote')) $('#bTotal').insertAdjacentHTML('afterend', '<small id="bEmailNote" class="bvotes-note">' + esc(em.note || 'Totals include votes readers sent us by email.') + '</small>');
   }
   function setOffline(value) {
     if (offline === value) return;
