@@ -2,8 +2,8 @@
 window.BALLOT_CONFIG = {
   id: '2026-12',                         // year-month, used to keep each month's votes separate
   title: 'December 2026 ballot',
-  opens: '2026-12-01T00:00:00Z',         // voting window (UTC)
-  closes: '2026-12-07T23:59:59Z',
+  opens: '2026-11-30T00:00:00Z',         // voting window (UTC)
+  closes: '2026-12-06T23:59:59Z',
   endpoint: '/api/vote',
   categories: [
     { genre: 'Romance',          nominees: ['blood-auction', 'true-to-your-boots', 'wilde-type'] },

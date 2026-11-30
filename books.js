@@ -33,7 +33,7 @@ if (detail) {
   document.title = `${book.title} | Pagecrown`;
   const detailImg = document.getElementById('detailCover');
   if (book.fallback) detailImg.onerror = () => { detailImg.onerror = null; detailImg.src = book.fallback; };
-  detailImg.src = coverSrc(book);
+  if (book.ballot) { pcCover(detailImg, book); } else { detailImg.src = coverSrc(book); }
   document.getElementById('detailCover').alt = `Cover of ${book.title}`;
   if (book.pick) document.getElementById('detailCover').parentElement.classList.add('badged');
   document.getElementById('detailTitle').textContent = book.title;
@@ -85,3 +85,52 @@ if (detail) {
     open(book);
   });
 })();
+
+
+// ---- Robust cover loader: tries several sources, skips tiny/blank images, then draws a typographic cover ----
+function pcIsbn10(i13){
+  if(!/^978\d{10}$/.test(i13)) return null;
+  const d=i13.slice(3,12).split('').map(Number);
+  let s=0; d.forEach((x,i)=>s+=x*(10-i));
+  const k=(11-(s%11))%11;
+  return i13.slice(3,12)+(k===10?'X':k);
+}
+function pcCandidates(book){
+  const list=[];
+  const m=((book.cover||'').match(/ISBN(\d{13})/))||((book.fallback||'').match(/isbn\/(\d{13})/));
+  const isbn=m?m[1]:null;
+  if(isbn){
+    list.push('https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false');
+    const i10=pcIsbn10(isbn);
+    if(i10) list.push('https://m.media-amazon.com/images/P/'+i10+'.01.LZZZZZZZ.jpg');
+    list.push('https://books.google.com/books/content?vid=ISBN'+isbn+'&printsec=frontcover&img=1&zoom=3');
+    list.push('https://books.google.com/books/content?vid=ISBN'+isbn+'&printsec=frontcover&img=1&zoom=1');
+  } else {
+    if(book.cover) list.push(book.cover);
+    if(book.fallback) list.push(book.fallback);
+  }
+  list.push('assets/'+(book.img||book.slug+'.jpg'));
+  return list;
+}
+function pcFallback(book){
+  const h=[...book.title].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+  const el=document.createElement('span');
+  el.className='cover-fallback';
+  el.style.background='linear-gradient(160deg,hsl('+h+',38%,32%),hsl('+((h+40)%360)+',40%,18%))';
+  const t=document.createElement('b'); t.textContent=book.title;
+  const a=document.createElement('i'); a.textContent=book.author;
+  el.append(t,a);
+  return el;
+}
+function pcCover(img,book){
+  const probes=pcCandidates(book).map(u=>new Promise(res=>{
+    const t=new Image(); const to=setTimeout(()=>res(null),9000);
+    t.onload=()=>{clearTimeout(to);const local=u.indexOf('assets/')===0;res(t.naturalWidth>=(local?80:100)&&t.naturalHeight>=(local?120:150)?u:null)};
+    t.onerror=()=>{clearTimeout(to);res(null)};
+    t.src=u;
+  }));
+  (async()=>{
+    for(const p of probes){ const u=await p; if(u){ img.src=u; return; } }
+    img.replaceWith(pcFallback(book));
+  })();
+}

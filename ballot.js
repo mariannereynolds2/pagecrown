@@ -48,9 +48,8 @@
 
   // ----- categories -----
   function card(book, idx) {
-    const cover = coverSrc(book) + '';
-    return '<label class="bcard"><input type="radio" name="g' + idx + '" value="' + esc(book.slug) + '"' + (readonly ? ' disabled' : '') + '>' +
-      '<span class="bcard-cover"><img src="' + esc(cover) + '"' + (book.fallback ? ' onerror="this.onerror=null;this.src=\'' + esc(book.fallback) + '\'"' : '') + ' alt="Cover of ' + esc(book.title) + '" loading="lazy"></span>' +
+        return '<label class="bcard"><input type="radio" name="g' + idx + '" value="' + esc(book.slug) + '"' + (readonly ? ' disabled' : '') + '>' +
+      '<span class="bcard-cover"><img data-slug="' + esc(book.slug) + '" alt="Cover of ' + esc(book.title) + '"></span>' +
       '<span class="bcard-body"><strong>' + esc(book.title) + '</strong><small>by ' + esc(book.author) + '</small><span class="bcard-desc">' + esc(book.desc || '') + '</span></span>' +
       '<span class="bcard-tick" aria-hidden="true">\u2713</span>' +
       '<a class="bcard-more" href="book.html?book=' + encodeURIComponent(book.slug) + '" target="_blank" rel="noopener">Details</a></label>';
@@ -65,6 +64,7 @@
         (list.length ? '<div class="bcat-grid">' + list.map(b => card(b, i)).join('') + '</div>' : '<p class="bcat-empty">The nominees for this category will appear here.</p>') + '</fieldset>';
     });
     $('#bCats').innerHTML = html;
+    document.querySelectorAll('.bcard-cover img[data-slug]').forEach(img => { const bk = bySlug(img.dataset.slug); if (bk) pcCover(img, bk); });
   }
 
   function votable() { return C.categories.filter(c => c.nominees.map(bySlug).filter(Boolean).length); }
@@ -112,7 +112,7 @@
         const out = await res.json().catch(() => ({}));
         if (res.ok && out.ok) { remember(choices); showDone(choices, 'Your vote is in', 'Thank you for helping choose this month\u2019s reading list.'); window.scrollTo({ top: 0, behavior: 'smooth' }); status(); return; }
         if (res.status === 409) { remember({}); showDone({}, 'You have already voted', 'This browser or email address has already voted in this ballot. Each person can vote once.'); return; }
-        const errors = { bad_email: 'Please enter a valid, permanent email address.', no_choices: 'Choose at least one book first.', too_fast: 'That was quick. Please take a moment to look at the books and try again.', not_open: 'Voting has not opened yet.', closed: 'Voting has closed.', too_many: 'Too many ballots have come from this network. Please try again later.', not_configured: 'Voting is not connected yet. Please try again soon.' };
+        const errors = { bad_email: 'Please enter a valid, permanent email address.', no_choices: 'Choose at least one book first.', too_fast: 'That was quick. Please take a moment to look at the books and try again.', not_open: 'Voting has not opened yet.', closed: 'Voting has closed.', too_many: 'Too many ballots have come from this network. Please try again later.', not_configured: 'Voting is not connected yet. Please try again soon. (Site owner: finish the Cloudflare setup in README_BALLOT.md.)' };
         message(errors[out.error] || 'We could not record your vote. Please try again.', true);
       } catch (err) { message('We could not reach the voting service. Please check your connection and try again.', true); }
       btn.textContent = 'Submit my ballot'; progress();
