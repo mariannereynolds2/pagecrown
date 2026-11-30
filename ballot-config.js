@@ -6,10 +6,10 @@ window.BALLOT_CONFIG = {
   closes: '2026-12-07T23:59:59Z',
   endpoint: '/api/vote',
   categories: [
-    { genre: 'Romance',          nominees: ['blood-auction'] },
-    { genre: 'Science Fiction',  nominees: ['control-raj-agrawal', 'eco-reign'] },
+    { genre: 'Romance',          nominees: ['blood-auction', 'true-to-your-boots', 'wilde-type'] },
+    { genre: 'Science Fiction',  nominees: ['control-raj-agrawal', 'eco-reign', 'the-language-of-corpses'] },
     { genre: 'Literary Fiction', nominees: ['tale-of-two-ends', 'eagle-scout-picture', 'indelicate-deception'] },
-    { genre: 'Fantasy',          nominees: ['girl-who-fell-into-myth'] },
-    { genre: 'Travel',           nominees: ['kenya-safari'] }
+    { genre: 'Fantasy',          nominees: ['girl-who-fell-into-myth', 'snake-wife', 'the-ashen-prophecy'] },
+    { genre: 'Travel',           nominees: ['kenya-safari', 'travelling-the-alphabet-geographically', 'uncharted-moments'] }
   ]
 };
