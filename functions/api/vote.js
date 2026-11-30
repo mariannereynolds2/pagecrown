@@ -1,12 +1,11 @@
 // Pagecrown ballot API (Cloudflare Pages Function).
-// Needs a KV binding named VOTES. See README_BALLOT.md for setup.
+// Needs a D1 binding named DB, or a KV binding named VOTES. See README_BALLOT.md for setup.
 import "../../ballot-config.js";
-import { readTally, addToTally } from "../../shared/tally.js";
-import { voteStore } from "../../shared/store.js";
+import { openStore } from "../../shared/store.js";
 
 const CONFIG = globalThis.BALLOT_CONFIG;
 // Most ballots accepted from one internet connection (homes, offices and mobile networks are shared).
-const NETWORK_LIMIT = 5;
+const NETWORK_LIMIT = 10;
 const BLOCKED = ["mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com"];
 
 const json = (body, status = 200, headers = {}) =>
@@ -27,18 +26,18 @@ function normaliseEmail(email) {
 
 // Public live counts. Only totals are returned, never emails.
 export async function onRequestGet({ env }) {
-  const store = voteStore(env);
+  const store = openStore(env);
   if (!store) return json({ ok: true, configured: false });
   try {
-    return json({ ok: true, configured: true, ballot: CONFIG.id, ...(await readTally(store, CONFIG.id)) });
+    return json({ ok: true, configured: true, ballot: CONFIG.id, store: store.kind, refresh: store.refresh, ...(await store.tally(CONFIG.id)) });
   } catch {
-    return json({ ok: false, configured: true, error: "counts_unavailable" }, 503);
+    return json({ ok: false, configured: true, store: store.kind, error: "counts_unavailable" }, 503);
   }
 }
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const store = voteStore(env);
+  const store = openStore(env);
   if (!store) return json({ error: "not_configured" }, 503);
 
   const origin = request.headers.get("origin");
@@ -76,35 +75,26 @@ export async function onRequestPost(context) {
   const cookie = request.headers.get("cookie") || "";
   if (cookie.includes(`pc_voted_${ballot}=1`)) return json({ error: "already_voted" }, 409);
 
-  // One email, one ballot.
-  const key = `vote:${ballot}:${await sha(normaliseEmail(email))}`;
-  if (await store.get(key)) return json({ error: "already_voted" }, 409);
-
-  // One device, one ballot: the same browser on the same connection, even in a private window.
+  // One email and one device per ballot, with a cap for each internet connection.
+  // "Device" means the same browser on the same connection, even in a private window.
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const agent = request.headers.get("user-agent") || "";
   const salt = env.IP_SALT || "pagecrown";
-  const deviceKey = `device:${ballot}:${(await sha([ip, agent, ballot, salt].join("|"))).slice(0, 32)}`;
-  if (await store.get(deviceKey)) return json({ error: "already_voted" }, 409);
-
-  const ipKey = `ip:${ballot}:${(await sha(ip + ":" + ballot + ":" + salt)).slice(0, 32)}`;
-  const seen = parseInt((await store.get(ipKey)) || "0", 10);
-  if (seen >= NETWORK_LIMIT) return json({ error: "too_many" }, 429);
-
   const at = new Date().toISOString();
-  const ttl = { expirationTtl: 60 * 60 * 24 * 45 };
+  const vote = {
+    ballot, email, choices, at, newsletter: !!body.newsletter,
+    emailHash: await sha(normaliseEmail(email)),
+    deviceHash: (await sha([ip, agent, ballot, salt].join("|"))).slice(0, 32),
+    ipHash: (await sha(ip + ":" + ballot + ":" + salt)).slice(0, 32)
+  };
   try {
-    await store.put(key, "1", { metadata: { e: email, c: choices, t: at, n: body.newsletter ? 1 : 0 } });
+    const refused = (await store.check(vote, NETWORK_LIMIT)) || (await store.save(vote));
+    if (refused) return json({ error: refused }, refused === "too_many" ? 429 : 409);
   } catch {
     return json({ error: "save_failed" }, 503);
   }
-  // The vote is saved; a failure below must not tell the voter otherwise.
   let tally = null;
-  try {
-    await store.put(deviceKey, "1", ttl);
-    await store.put(ipKey, String(seen + 1), ttl);
-    tally = await addToTally(store, ballot, choices);
-  } catch {}
+  try { tally = await store.tally(ballot, vote); } catch {}
 
   // Optional: email you each vote (needs RESEND_API_KEY and NOTIFY_EMAIL).
   if (env.RESEND_API_KEY && env.NOTIFY_EMAIL) {

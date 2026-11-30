@@ -135,11 +135,15 @@
 
   // ----- live vote counts -----
   let shown = { voters: 0, counts: {} };
+  let refresh = 15, timer;
   function showCounts(t) {
     if (!t || !t.counts) return;
-    // Totals can lag by a minute, so never show a lower number than before on this visit.
-    shown.voters = Math.max(shown.voters, t.voters || 0);
-    Object.entries(t.counts).forEach(([slug, n]) => { shown.counts[slug] = Math.max(shown.counts[slug] || 0, n); });
+    // With the slower store a new total can briefly lag, so don't step backwards there.
+    if (t.store === 'database') shown = { voters: t.voters || 0, counts: Object.assign({}, t.counts) };
+    else {
+      shown.voters = Math.max(shown.voters, t.voters || 0);
+      Object.entries(t.counts).forEach(([slug, n]) => { shown.counts[slug] = Math.max(shown.counts[slug] || 0, n); });
+    }
     C.categories.forEach(cat => {
       const total = cat.nominees.reduce((sum, slug) => sum + (shown.counts[slug] || 0), 0);
       cat.nominees.forEach(slug => {
@@ -172,14 +176,21 @@
       return;
     }
     if (out && out.configured) setOffline(false);
+    if (out && out.refresh) refresh = out.refresh;
     if (out && out.ballot === C.id) showCounts(out);
   }
 
   // ----- init -----
   status(); categories();
   if (mine !== null) { showDone(mine, 'Thank you for voting', 'Your ballot is in. Come back when the results are announced.'); }
-  loadCounts();
-  setInterval(() => { if (!document.hidden) loadCounts(); }, 60000);
+  // Keep totals current while the page is open, and straight away when someone returns to it.
+  async function poll() {
+    clearTimeout(timer);
+    if (!document.hidden) await loadCounts();
+    timer = setTimeout(poll, refresh * 1000);
+  }
+  poll();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   setInterval(tick, 1000);
   if (readonly) { $('#bDetails').hidden = true; $('#bProg').hidden = true; lockChoices(mine); }
   else {

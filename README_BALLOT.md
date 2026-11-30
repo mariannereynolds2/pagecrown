@@ -14,8 +14,17 @@ The ballot page works with Cloudflare Pages Functions (the `functions/` folder).
 
 Each month, edit `ballot-config.js`: new `id` (for example `2027-01`), the voting dates and the nominee slugs for each category. Add `?preview=1` to the ballot URL to test it outside the voting window.
 
-How the one-vote rule works: one ballot per browser (stored in the browser and in a server cookie), one per email address (Gmail dots and plus tags count as the same address), and one per device (same browser type on the same connection, so private windows are caught). One connection can send at most 5 ballots (`NETWORK_LIMIT` in `functions/api/vote.js`). Throwaway email services are refused and simple bots are filtered. Emails are not verified, so a determined person who changes connection and email could still vote again; check the CSV before announcing results. The same device rule can also block two people with identical phones on a shared connection.
+How the one-vote rule works: one ballot per browser (stored in the browser and in a server cookie), one per email address (Gmail dots and plus tags count as the same address), and one per device (same browser type on the same connection, so private windows are caught). One connection can send at most 10 ballots (`NETWORK_LIMIT` in `functions/api/vote.js`). Throwaway email services are refused and simple bots are filtered. Emails are not verified, so a determined person who changes connection and email could still vote again; check the CSV before announcing results. The same device rule can also block two people with identical phones on a shared connection.
 
-Live counts: every book shows its total. Totals can lag a minute or two. If you delete a vote in the KV dashboard (the `vote:` key), open the results page to reset the public counts. Cloudflare's free plan allows 1,000 KV writes a day, roughly 250 ballots a day.
+Live counts: every visitor sees the same totals, counted from the saved votes.
 
-To clear test votes before launch, delete the `vote:`, `device:`, `ip:` and `tally:` keys in the KV namespace.
+## Recommended: use a D1 database for instant, exact counts
+
+KV alone works, but a new vote can take a minute or more to appear for other people, and the free plan limits how often totals can be listed (1,000 a day).
+
+1. Cloudflare dashboard, Storage & Databases, D1, Create database, name it `pagecrown-votes`.
+2. Your Pagecrown project, Settings, Bindings, Add, D1 database. Variable name: `DB`. Choose `pagecrown-votes`. Save for Production.
+3. Redeploy. No tables to create; the site makes them. Votes already in KV are copied over automatically.
+4. Open `/api/vote`: it should show `"store":"database"`.
+
+To clear test votes before launch, delete the `vote:`, `device:`, `ip:` keys in the KV namespace. If D1 is connected, also run `DELETE FROM ballots;` in the D1 console (clear KV first).
