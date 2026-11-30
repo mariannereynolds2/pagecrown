@@ -1,5 +1,6 @@
 // Edit this file each month. List the nominees (book slugs from books.js) for every category.
-window.BALLOT_CONFIG = {
+// Used by the ballot page and by the vote server.
+globalThis.BALLOT_CONFIG = {
   id: '2026-12',                         // year-month, used to keep each month's votes separate
   title: 'December 2026 ballot',
   opens: '2026-11-30T00:00:00Z',         // voting window (UTC)

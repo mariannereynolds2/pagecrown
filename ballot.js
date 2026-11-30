@@ -50,7 +50,8 @@
   function card(book, idx) {
         return '<label class="bcard"><input type="radio" name="g' + idx + '" value="' + esc(book.slug) + '"' + (readonly ? ' disabled' : '') + '>' +
       '<span class="bcard-cover"><img data-slug="' + esc(book.slug) + '" alt="Cover of ' + esc(book.title) + '"></span>' +
-      '<span class="bcard-body"><strong>' + esc(book.title) + '</strong><small>by ' + esc(book.author) + '</small><span class="bcard-desc">' + esc(book.desc || '') + '</span></span>' +
+      '<span class="bcard-body"><strong>' + esc(book.title) + '</strong><small>by ' + esc(book.author) + '</small><span class="bcard-desc">' + esc(book.desc || '') + '</span>' +
+      '<span class="bcard-votes" data-votes="' + esc(book.slug) + '" hidden><b></b><i><em></em></i></span></span>' +
       '<span class="bcard-tick" aria-hidden="true">\u2713</span>' +
       '<a class="bcard-more" href="book.html?book=' + encodeURIComponent(book.slug) + '" target="_blank" rel="noopener">Details</a></label>';
   }
@@ -86,13 +87,50 @@
     $('#bDone').hidden = false;
     $('#bDone').innerHTML = '<div class="bdone-in"><div class="bdone-mark">\u2713</div><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' + summary(data) +
       '<div class="bdone-actions"><a class="button button-purple" href="books.html">Browse the bookshelf</a><a class="under-link" href="winners.html">Visit the Winners Hall</a></div></div>';
-    $('#ballotForm').hidden = true; $('#bProg').hidden = true;
+    $('#bDetails').hidden = true; $('#bProg').hidden = true;
+    lockChoices(data);
+  }
+  // The books stay on screen after voting so everyone can follow the counts.
+  function lockChoices(data) {
+    const picked = Object.values(data || {});
+    document.querySelectorAll('.bcard input').forEach(i => { i.checked = picked.includes(i.value); i.disabled = true; });
+  }
+
+  // ----- live vote counts -----
+  let shown = { voters: 0, counts: {} };
+  function showCounts(t) {
+    if (!t || !t.counts) return;
+    // Totals can lag by a minute, so never show a lower number than before on this visit.
+    shown.voters = Math.max(shown.voters, t.voters || 0);
+    Object.entries(t.counts).forEach(([slug, n]) => { shown.counts[slug] = Math.max(shown.counts[slug] || 0, n); });
+    C.categories.forEach(cat => {
+      const total = cat.nominees.reduce((sum, slug) => sum + (shown.counts[slug] || 0), 0);
+      cat.nominees.forEach(slug => {
+        const el = document.querySelector('[data-votes="' + slug + '"]');
+        if (!el) return;
+        const n = shown.counts[slug] || 0, pct = total ? Math.round(n / total * 100) : 0;
+        el.hidden = false;
+        el.querySelector('b').textContent = n + (n === 1 ? ' vote' : ' votes') + (total ? ' \u00b7 ' + pct + '%' : '');
+        el.querySelector('em').style.width = pct + '%';
+      });
+    });
+    $('#bTotal').textContent = shown.voters + (shown.voters === 1 ? ' reader has voted' : ' readers have voted');
+  }
+  async function loadCounts() {
+    try {
+      const res = await fetch(C.endpoint, { cache: 'no-store' });
+      const out = await res.json();
+      if (out.configured === false) { $('#bTotal').textContent = 'Vote counts are not connected yet.'; return; }
+      if (out.ballot === C.id) showCounts(out);
+    } catch (err) {}
   }
 
   // ----- init -----
   status(); categories();
   if (mine !== null) { showDone(mine, 'Thank you for voting', 'Your ballot is in. Come back when the results are announced.'); }
-  if (readonly) { $('#bDetails').hidden = true; $('#bProg').hidden = true; }
+  loadCounts();
+  setInterval(() => { if (!document.hidden) loadCounts(); }, 60000);
+  if (readonly) { $('#bDetails').hidden = true; $('#bProg').hidden = true; lockChoices(mine); }
   else {
     setInterval(() => { if (phase() === 'open') status(); }, 60000);
     $('#bCats').addEventListener('change', e => {
@@ -110,9 +148,9 @@
       try {
         const res = await fetch(C.endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ballot: C.id, email: $('#bEmail').value.trim(), choices, newsletter: $('#bNews').checked, company: $('#bCompany').value, elapsed: Date.now() - started }) });
         const out = await res.json().catch(() => ({}));
-        if (res.ok && out.ok) { remember(choices); showDone(choices, 'Your vote is in', 'Thank you for helping choose this month\u2019s reading list.'); window.scrollTo({ top: 0, behavior: 'smooth' }); status(); return; }
-        if (res.status === 409) { remember({}); showDone({}, 'You have already voted', 'This browser or email address has already voted in this ballot. Each person can vote once.'); return; }
-        const errors = { bad_email: 'Please enter a valid, permanent email address.', no_choices: 'Choose at least one book first.', too_fast: 'That was quick. Please take a moment to look at the books and try again.', not_open: 'Voting has not opened yet.', closed: 'Voting has closed.', too_many: 'Too many ballots have come from this network. Please try again later.', not_configured: 'Voting is not connected yet. Please try again soon. (Site owner: finish the Cloudflare setup in README_BALLOT.md.)' };
+        if (res.ok && out.ok) { remember(choices); showDone(choices, 'Your vote is in', 'Thank you for helping choose this month\u2019s reading list. The live counts are below.'); showCounts(out.tally); loadCounts(); window.scrollTo({ top: 0, behavior: 'smooth' }); status(); return; }
+        if (res.status === 409) { remember({}); showDone({}, 'You have already voted', 'This browser, device or email address has already voted in this ballot. Each person can vote once.'); return; }
+        const errors = { bad_email: 'Please enter a valid, permanent email address.', no_choices: 'Choose at least one book first.', too_fast: 'That was quick. Please take a moment to look at the books and try again.', not_open: 'Voting has not opened yet.', closed: 'Voting has closed.', too_many: 'This internet connection has reached the voting limit for this ballot.', save_failed: 'Your vote could not be saved just now. Please try again later.', not_configured: 'Voting is not connected yet. Please try again soon.' };
         message(errors[out.error] || 'We could not record your vote. Please try again.', true);
       } catch (err) { message('We could not reach the voting service. Please check your connection and try again.', true); }
       btn.textContent = 'Submit my ballot'; progress();

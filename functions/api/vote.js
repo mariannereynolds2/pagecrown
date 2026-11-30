@@ -1,6 +1,11 @@
 // Pagecrown ballot API (Cloudflare Pages Function).
 // Needs a KV binding named VOTES. See README_BALLOT.md for setup.
-const GENRES = ["Romance", "Science Fiction", "Literary Fiction", "Fantasy", "Travel"];
+import "../../ballot-config.js";
+import { readTally, addToTally } from "../../shared/tally.js";
+
+const CONFIG = globalThis.BALLOT_CONFIG;
+// Most ballots accepted from one internet connection (homes, offices and mobile networks are shared).
+const NETWORK_LIMIT = 5;
 const BLOCKED = ["mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com"];
 
 const json = (body, status = 200, headers = {}) =>
@@ -19,36 +24,48 @@ function normaliseEmail(email) {
   return local + "@" + domain;
 }
 
+// Public live counts. Only totals are returned, never emails.
 export async function onRequestGet({ env }) {
-  return json({ ok: true, configured: Boolean(env.VOTES) });
+  if (!env.VOTES) return json({ ok: true, configured: false });
+  try {
+    return json({ ok: true, configured: true, ballot: CONFIG.id, ...(await readTally(env.VOTES, CONFIG.id)) });
+  } catch {
+    return json({ ok: false, configured: true, error: "counts_unavailable" }, 503);
+  }
 }
 
 export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.VOTES) return json({ error: "not_configured" }, 503);
 
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return json({ error: "bad_request" }, 403);
+
   let body;
   try { body = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
+  if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
 
   const ballot = String(body.ballot || "");
-  if (!/^\d{4}-\d{2}$/.test(ballot)) return json({ error: "bad_request" }, 400);
+  if (ballot !== CONFIG.id) return json({ error: "closed" }, 403);
 
+  // The voting window comes from ballot-config.js; Cloudflare variables can override it.
   const now = Date.now();
-  if (env.VOTING_OPENS && now < Date.parse(env.VOTING_OPENS)) return json({ error: "not_open" }, 403);
-  if (env.VOTING_CLOSES && now > Date.parse(env.VOTING_CLOSES)) return json({ error: "closed" }, 403);
+  if (now < Date.parse(env.VOTING_OPENS || CONFIG.opens)) return json({ error: "not_open" }, 403);
+  if (now > Date.parse(env.VOTING_CLOSES || CONFIG.closes)) return json({ error: "closed" }, 403);
 
   // Bots: a hidden field humans never fill, and a minimum time on the page.
-  if (body.company) return json({ ok: true });
-  if (Number(body.elapsed) < 4000) return json({ error: "too_fast" }, 400);
+  if (body.company) return json({ error: "bad_request" }, 400);
+  if (!(Number(body.elapsed) >= 4000)) return json({ error: "too_fast" }, 400);
 
   const email = String(body.email || "").trim();
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "bad_email" }, 400);
   if (BLOCKED.includes(email.split("@")[1].toLowerCase())) return json({ error: "bad_email" }, 400);
 
+  // Only accept books that are really on this ballot, in their own category.
   const choices = {};
-  for (const genre of GENRES) {
+  for (const { genre, nominees } of CONFIG.categories) {
     const pick = body.choices && body.choices[genre];
-    if (typeof pick === "string" && /^[a-z0-9-]{1,60}$/.test(pick)) choices[genre] = pick;
+    if (nominees.includes(pick)) choices[genre] = pick;
   }
   if (Object.keys(choices).length === 0) return json({ error: "no_choices" }, 400);
 
@@ -57,19 +74,34 @@ export async function onRequestPost(context) {
   if (cookie.includes(`pc_voted_${ballot}=1`)) return json({ error: "already_voted" }, 409);
 
   // One email, one ballot.
-  const emailHash = await sha(normaliseEmail(email));
-  const key = `vote:${ballot}:${emailHash}`;
+  const key = `vote:${ballot}:${await sha(normaliseEmail(email))}`;
   if (await env.VOTES.get(key)) return json({ error: "already_voted" }, 409);
 
-  // Gentle per-network limit (shared networks are common, so the limit is generous).
+  // One device, one ballot: the same browser on the same connection, even in a private window.
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const ipKey = `ip:${ballot}:${(await sha(ip + ":" + ballot + ":" + (env.IP_SALT || "pagecrown"))).slice(0, 32)}`;
+  const agent = request.headers.get("user-agent") || "";
+  const salt = env.IP_SALT || "pagecrown";
+  const deviceKey = `device:${ballot}:${(await sha([ip, agent, ballot, salt].join("|"))).slice(0, 32)}`;
+  if (await env.VOTES.get(deviceKey)) return json({ error: "already_voted" }, 409);
+
+  const ipKey = `ip:${ballot}:${(await sha(ip + ":" + ballot + ":" + salt)).slice(0, 32)}`;
   const seen = parseInt((await env.VOTES.get(ipKey)) || "0", 10);
-  if (seen >= 10) return json({ error: "too_many" }, 429);
+  if (seen >= NETWORK_LIMIT) return json({ error: "too_many" }, 429);
 
   const at = new Date().toISOString();
-  await env.VOTES.put(key, "1", { metadata: { e: email, c: choices, t: at, n: body.newsletter ? 1 : 0 } });
-  await env.VOTES.put(ipKey, String(seen + 1), { expirationTtl: 60 * 60 * 24 * 45 });
+  const ttl = { expirationTtl: 60 * 60 * 24 * 45 };
+  try {
+    await env.VOTES.put(key, "1", { metadata: { e: email, c: choices, t: at, n: body.newsletter ? 1 : 0 } });
+  } catch {
+    return json({ error: "save_failed" }, 503);
+  }
+  // The vote is saved; a failure below must not tell the voter otherwise.
+  let tally = null;
+  try {
+    await env.VOTES.put(deviceKey, "1", ttl);
+    await env.VOTES.put(ipKey, String(seen + 1), ttl);
+    tally = await addToTally(env.VOTES, ballot, choices);
+  } catch {}
 
   // Optional: email you each vote (needs RESEND_API_KEY and NOTIFY_EMAIL).
   if (env.RESEND_API_KEY && env.NOTIFY_EMAIL) {
@@ -86,5 +118,5 @@ export async function onRequestPost(context) {
     }).catch(() => {}));
   }
 
-  return json({ ok: true }, 200, { "set-cookie": `pc_voted_${ballot}=1; Max-Age=5184000; Path=/; SameSite=Lax; Secure; HttpOnly` });
+  return json({ ok: true, tally }, 200, { "set-cookie": `pc_voted_${ballot}=1; Max-Age=5184000; Path=/; SameSite=Lax; Secure; HttpOnly` });
 }

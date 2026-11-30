@@ -632,3 +632,7 @@
 @media(max-width:900px){.rule-cards{grid-template-columns:1fr}.bdetails{padding:32px 24px}.bstatus-title{margin-left:0;width:100%}.bcard{grid-template-columns:84px 1fr}}
 
 .cover-fallback{display:flex;flex-direction:column;justify-content:space-between;width:100%;aspect-ratio:2/3;padding:14px 12px;color:#fff;text-align:left;box-sizing:border-box}.cover-fallback b{font:600 17px/1.2 'Playfair Display',serif}.cover-fallback i{font:500 11px 'DM Sans',sans-serif;font-style:normal;opacity:.85;letter-spacing:.05em}
+
+.btotal{text-align:center;font-size:13px;font-weight:700;color:#92733b;margin:0 0 30px}.btotal:empty{display:none}.bcard-votes{display:block;margin-top:10px}.bcard-votes[hidden]{display:none}.bcard-votes b{display:block;font-size:12px;color:var(--ink);margin-bottom:5px}.bcard-votes i{display:block;height:5px;background:#ece8df;border-radius:3px;overflow:hidden}.bcard-votes em{display:block;height:100%;width:0;background:var(--violet);transition:width .4s}
+section.ballot-status{display:block;max-width:none;margin:0;padding:0;border-width:0 0 1px}
+.bcard-body{padding-bottom:26px}

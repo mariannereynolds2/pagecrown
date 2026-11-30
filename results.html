@@ -4,7 +4,7 @@
 <h1>Ballot results</h1><p class="note">Private page for the Pagecrown team. Enter your admin key to see the live count and download voter emails.</p>
 <form id="f"><input id="key" type="password" placeholder="Admin key" autocomplete="off" required><input id="ballot" value="" placeholder="Ballot, e.g. 2026-12" style="max-width:180px;margin-left:6px" required><button>Show results</button></form>
 <div id="out"></div></div>
-<script>
+<script src="ballot-config.js"></script><script>
 document.getElementById('ballot').value=(window.BALLOT_CONFIG&&BALLOT_CONFIG.id)||'2026-12';
 document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();
 const key=document.getElementById('key').value,b=document.getElementById('ballot').value.trim(),out=document.getElementById('out');
@@ -15,4 +15,4 @@ const d=await r.json();let h='<p><strong>'+d.voters+'</strong> voters, <strong>'
 for(const g in d.tally){const rows=Object.entries(d.tally[g]).sort((x,y)=>y[1]-x[1]);if(!rows.length)continue;
 h+='<h2>'+g+'</h2><table><tr><th>Book</th><th>Votes</th></tr>'+rows.map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'}
 h+='<p><a href="/api/export?format=csv&ballot='+encodeURIComponent(b)+'&key='+encodeURIComponent(key)+'">Download voters and votes (CSV)</a></p>';out.innerHTML=h}catch(err){out.textContent='Could not load the results.'}});
-</script><script src="ballot-config.js"></script></body></html>
+</script></body></html>

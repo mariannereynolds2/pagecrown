@@ -1,4 +1,6 @@
 // Private results for the Pagecrown team. Needs ADMIN_KEY and the VOTES KV binding.
+import { saveTally } from "../../shared/tally.js";
+
 const GENRES = ["Romance", "Science Fiction", "Literary Fiction", "Fantasy", "Travel"];
 
 async function sameKey(a, b) {
@@ -27,13 +29,19 @@ export async function onRequestGet({ request, env }) {
   votes.sort((a, b) => a.t.localeCompare(b.t));
 
   const headers = { "cache-control": "no-store", "x-robots-tag": "noindex" };
+  // Opening the results also resets the public counts to match the stored votes exactly
+  // (for example after you delete a suspicious vote in the Cloudflare dashboard).
   if (format === "tally") {
     const tally = {};
     for (const g of GENRES) tally[g] = {};
     for (const v of votes) for (const [g, slug] of Object.entries(v.c || {})) { tally[g] = tally[g] || {}; tally[g][slug] = (tally[g][slug] || 0) + 1; }
+    const counts = {};
+    for (const g of Object.values(tally)) Object.assign(counts, g);
+    if (/^\d{4}-\d{2}$/.test(ballot)) await saveTally(env.VOTES, ballot, { voters: votes.length, counts });
     return new Response(JSON.stringify({ ballot, voters: votes.length, newsletter: votes.filter(v => v.n).length, tally }), { headers: { ...headers, "content-type": "application/json" } });
   }
-  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  // A leading =, +, - or @ would be run as a formula by spreadsheet apps.
+  const q = s => `"${String(s ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
   const rows = [["voted_at", "email", "newsletter", ...GENRES].map(q).join(",")];
   for (const v of votes) rows.push([v.t, v.e, v.n ? "yes" : "no", ...GENRES.map(g => (v.c || {})[g] || "")].map(q).join(","));
   return new Response(rows.join("\n"), { headers: { ...headers, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="pagecrown-votes-${ballot}.csv"` } });
