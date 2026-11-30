@@ -1,0 +1,15 @@
+// Edit this file each month. List the nominees (book slugs from books.js) for every category.
+window.BALLOT_CONFIG = {
+  id: '2026-12',                         // year-month, used to keep each month's votes separate
+  title: 'December 2026 ballot',
+  opens: '2026-12-01T00:00:00Z',         // voting window (UTC)
+  closes: '2026-12-07T23:59:59Z',
+  endpoint: '/api/vote',
+  categories: [
+    { genre: 'Romance',          nominees: ['blood-auction'] },
+    { genre: 'Science Fiction',  nominees: ['control-raj-agrawal'] },
+    { genre: 'Literary Fiction', nominees: ['tale-of-two-ends', 'eagle-scout-picture'] },
+    { genre: 'Fantasy',          nominees: [] },
+    { genre: 'Travel',           nominees: ['kenya-safari'] }
+  ]
+};

@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Ballot results | Pagecrown</title>
+<link rel="icon" type="image/svg+xml" href="assets/pagecrown-logo.svg"><link rel="stylesheet" href="styles.css">
+<style>body{background:var(--paper);padding:40px 20px;font-family:'DM Sans',sans-serif}.rw{max-width:760px;margin:0 auto}.rw h1{font-family:'Playfair Display',serif;font-weight:500;font-size:34px;margin:0 0 6px}.rw input,.rw button{font:inherit;padding:12px;border:1px solid var(--line)}.rw input{width:100%;max-width:340px}.rw button{background:var(--indigo);color:#fff;cursor:pointer;margin-left:6px}.rw table{width:100%;border-collapse:collapse;margin:14px 0 26px;background:#fff}.rw th,.rw td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}.rw h2{font-family:'Playfair Display',serif;font-weight:500;font-size:22px;margin:26px 0 0}.rw .note{color:#777;font-size:13px}.rw a{color:#7655cf;font-weight:700}</style></head><body><div class="rw">
+<h1>Ballot results</h1><p class="note">Private page for the Pagecrown team. Enter your admin key to see the live count and download voter emails.</p>
+<form id="f"><input id="key" type="password" placeholder="Admin key" autocomplete="off" required><input id="ballot" value="" placeholder="Ballot, e.g. 2026-12" style="max-width:180px;margin-left:6px" required><button>Show results</button></form>
+<div id="out"></div></div>
+<script>
+document.getElementById('ballot').value=(window.BALLOT_CONFIG&&BALLOT_CONFIG.id)||'2026-12';
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();
+const key=document.getElementById('key').value,b=document.getElementById('ballot').value.trim(),out=document.getElementById('out');
+out.textContent='Loading\u2026';
+try{const r=await fetch('/api/export?format=tally&ballot='+encodeURIComponent(b)+'&key='+encodeURIComponent(key));
+if(!r.ok){out.textContent='Not found. Check the key and that the ballot API is connected.';return}
+const d=await r.json();let h='<p><strong>'+d.voters+'</strong> voters, <strong>'+d.newsletter+'</strong> joined the newsletter.</p>';
+for(const g in d.tally){const rows=Object.entries(d.tally[g]).sort((x,y)=>y[1]-x[1]);if(!rows.length)continue;
+h+='<h2>'+g+'</h2><table><tr><th>Book</th><th>Votes</th></tr>'+rows.map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'}
+h+='<p><a href="/api/export?format=csv&ballot='+encodeURIComponent(b)+'&key='+encodeURIComponent(key)+'">Download voters and votes (CSV)</a></p>';out.innerHTML=h}catch(err){out.textContent='Could not load the results.'}});
+</script><script src="ballot-config.js"></script></body></html>
