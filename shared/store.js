@@ -37,7 +37,7 @@ const ready = new WeakSet();
 
 function d1Store(db, kv) {
   const insert = v => db.prepare("INSERT OR IGNORE INTO ballots (ballot, email_hash, device_hash, ip_hash, email, choices, newsletter, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(v.ballot, v.emailHash, v.deviceHash, v.ipHash, v.email, JSON.stringify(v.choices), v.newsletter ? 1 : 0, v.at);
+    .bind(v.ballot, v.emailHash, v.deviceHash ?? null, v.ipHash ?? null, v.email ?? null, JSON.stringify(v.choices || {}), v.newsletter ? 1 : 0, v.at ?? null);
 
   async function setup(ballot) {
     if (!ready.has(db)) {
@@ -49,11 +49,14 @@ function d1Store(db, kv) {
     }
     // Carry over votes that were saved in KV before the database was connected (once per ballot).
     if (kv && !(await db.prepare("SELECT ballot FROM imports WHERE ballot = ?").bind(ballot).first())) {
-      const old = await kvRecords(kv, ballot);
-      await db.batch([
-        ...old.map(r => insert({ ballot, emailHash: r.key.split(":")[2], deviceHash: null, ipHash: null, email: r.e, choices: r.c || {}, newsletter: r.n, at: r.t })),
-        db.prepare("INSERT OR IGNORE INTO imports (ballot) VALUES (?)").bind(ballot)
-      ]);
+      // A problem here must never stop new votes; it is tried again on the next request.
+      try {
+        const old = await kvRecords(kv, ballot);
+        await db.batch([
+          ...old.map(r => insert({ ballot, emailHash: r.key.split(":")[2], email: r.e, choices: r.c, newsletter: r.n, at: r.t })),
+          db.prepare("INSERT OR IGNORE INTO imports (ballot) VALUES (?)").bind(ballot)
+        ]);
+      } catch (err) { console.error("Could not copy earlier votes:", err.message); }
     }
   }
   async function records(ballot) {

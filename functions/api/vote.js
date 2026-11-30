@@ -24,14 +24,17 @@ function normaliseEmail(email) {
   return local + "@" + domain;
 }
 
+// The storage error in words, so problems can be fixed. Email addresses are stripped out.
+const why = err => String((err && err.message) || err).replace(/[^\s"']+@[^\s"']+/g, "[email]").slice(0, 200);
+
 // Public live counts. Only totals are returned, never emails.
 export async function onRequestGet({ env }) {
   const store = openStore(env);
   if (!store) return json({ ok: true, configured: false });
   try {
     return json({ ok: true, configured: true, ballot: CONFIG.id, store: store.kind, refresh: store.refresh, ...(await store.tally(CONFIG.id)) });
-  } catch {
-    return json({ ok: false, configured: true, store: store.kind, error: "counts_unavailable" }, 503);
+  } catch (err) {
+    return json({ ok: false, configured: true, store: store.kind, error: "counts_unavailable", detail: why(err) }, 503);
   }
 }
 
@@ -90,8 +93,9 @@ export async function onRequestPost(context) {
   try {
     const refused = (await store.check(vote, NETWORK_LIMIT)) || (await store.save(vote));
     if (refused) return json({ error: refused }, refused === "too_many" ? 429 : 409);
-  } catch {
-    return json({ error: "save_failed" }, 503);
+  } catch (err) {
+    console.error("Vote not saved:", why(err));
+    return json({ error: "save_failed", store: store.kind, detail: why(err) }, 503);
   }
   let tally = null;
   try { tally = await store.tally(ballot, vote); } catch {}

@@ -215,7 +215,8 @@
         if (res.ok && out.ok) { mine = Object.assign({}, choices); remember(choices); try { localStorage.removeItem(draftKey); } catch (err) {} showDone(choices, 'Your vote is in', 'Thank you for helping choose this month\u2019s reading list. The live counts are below.'); showCounts(out.tally); loadCounts(); window.scrollTo({ top: 0, behavior: 'smooth' }); status(); return; }
         if (res.status === 409) { mine = {}; remember({}); status(); showDone({}, 'You have already voted', 'This browser, device or email address has already voted in this ballot. Each person can vote once.'); return; }
         const errors = { bad_email: 'Please enter a valid, permanent email address.', no_choices: 'Choose at least one book first.', too_fast: 'That was quick. Please take a moment to look at the books and try again.', not_open: 'Voting has not opened yet.', closed: 'Voting has closed.', too_many: 'This internet connection has reached the voting limit for this ballot.', save_failed: 'Your vote could not be saved just now. Please try again later.', not_configured: 'Voting is not connected yet. Please try again soon.' };
-        message('Not saved. ' + (errors[out.error] || 'We could not record your vote (error ' + res.status + '). Please try again.'), true);
+        const reason = out.detail ? ' Reason (' + out.store + '): ' + out.detail : '';
+        message('Not saved. ' + (errors[out.error] || 'We could not record your vote (error ' + res.status + '). Please try again.') + reason, true);
       } catch (err) { message('Not saved. We could not reach the voting service. Please check your connection and try again.', true); }
       btn.textContent = 'Submit my ballot'; progress();
     });
