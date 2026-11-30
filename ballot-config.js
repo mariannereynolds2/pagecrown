@@ -7,9 +7,9 @@ window.BALLOT_CONFIG = {
   endpoint: '/api/vote',
   categories: [
     { genre: 'Romance',          nominees: ['blood-auction'] },
-    { genre: 'Science Fiction',  nominees: ['control-raj-agrawal'] },
-    { genre: 'Literary Fiction', nominees: ['tale-of-two-ends', 'eagle-scout-picture'] },
-    { genre: 'Fantasy',          nominees: [] },
+    { genre: 'Science Fiction',  nominees: ['control-raj-agrawal', 'eco-reign'] },
+    { genre: 'Literary Fiction', nominees: ['tale-of-two-ends', 'eagle-scout-picture', 'indelicate-deception'] },
+    { genre: 'Fantasy',          nominees: ['girl-who-fell-into-myth'] },
     { genre: 'Travel',           nominees: ['kenya-safari'] }
   ]
 };
