@@ -17,6 +17,19 @@ export async function onRequestGet({ request, env }) {
   const key = url.searchParams.get("key") || request.headers.get("x-admin-key") || "";
   if (!env.ADMIN_KEY || !openStore(env) || !(await sameKey(key, env.ADMIN_KEY))) return new Response("Not found", { status: 404 });
 
+  if ((url.searchParams.get("type") || "") === "subscribers") {
+    const subs = [];
+    let c;
+    do {
+      const page = await env.VOTES.list({ prefix: "sub:", cursor: c });
+      for (const k of page.keys) if (k.metadata) subs.push(k.metadata);
+      c = page.list_complete ? undefined : page.cursor;
+    } while (c);
+    subs.sort((a, b) => a.t.localeCompare(b.t));
+    const q2 = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+    const out = ["email,joined_at,source", ...subs.map(s => [s.e, s.t, s.s].map(q2).join(","))].join("\n");
+    return new Response(out, { headers: { "cache-control": "no-store", "x-robots-tag": "noindex", "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="pagecrown-newsletter-subscribers.csv"' } });
+  }
   const ballot = url.searchParams.get("ballot") || "";
   const format = url.searchParams.get("format") || "csv";
   const votes = await openStore(env).records(ballot);

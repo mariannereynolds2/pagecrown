@@ -1,6 +1,4 @@
 document.querySelectorAll('#year').forEach(el => el.textContent = new Date().getFullYear());
-const form = document.querySelector('#submission-form');
-if (form) form.addEventListener('submit', event => { event.preventDefault(); if (!form.reportValidity()) return; const data = Object.fromEntries(new FormData(form).entries()); delete data.confirm; const entries = JSON.parse(localStorage.getItem('pagecrown_demo_submissions') || '[]'); entries.push({...data, submittedAt: new Date().toISOString(), status: 'Demo submission'}); localStorage.setItem('pagecrown_demo_submissions', JSON.stringify(entries)); const result = document.querySelector('#submission-result'); result.textContent = 'Your demo submission has been saved in this browser. It has not been sent to Pagecrown. A secure submission service will be connected before launch.'; result.classList.add('visible'); form.reset(); });
 
 
 // Responsive Pagecrown navigation
@@ -40,26 +38,60 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Join the club (preview only, nothing is stored)
-document.addEventListener('DOMContentLoaded', () => {
-  const jf = document.getElementById('join-form');
-  if (!jf) return;
-  jf.addEventListener('submit', e => {
-    e.preventDefault();
-    document.getElementById('join-result').textContent = 'Thank you. This is a preview, so nothing was saved yet.';
-    jf.reset();
+// ---- Forms: contact, newsletter and "Enter your book" go to the Pagecrown inbox ----
+(function () {
+  const started = Date.now();
+  const messages = {
+    bad_email: 'Please enter a valid email address.',
+    missing_fields: 'Please fill in every required field.',
+    bad_url: 'Please check the web links you entered. They must start with https://',
+    too_fast: 'That was quick. Please check your details and try again.',
+    too_many: 'Too many messages from this network today. Please try again tomorrow.',
+    not_configured: 'Our form service is being finished. Please try again shortly.'
+  };
+  function hp(form) {
+    const i = document.createElement('input');
+    i.type = 'text'; i.name = 'pc_leave_blank'; i.tabIndex = -1; i.autocomplete = 'off'; i.setAttribute('aria-hidden', 'true');
+    i.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0';
+    form.appendChild(i); return i;
+  }
+  async function send(form, type, payload, button, out, okText) {
+    const label = button.textContent; button.disabled = true; button.textContent = 'Sending\u2026';
+    out.textContent = ''; out.classList.remove('visible');
+    try {
+      const res = await fetch('/api/forms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ form: type, elapsed: Date.now() - started, company: payload.__hp }, payload)) });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) { out.textContent = okText; out.classList.add('visible'); form.reset(); }
+      else { out.textContent = messages[j.error] || 'We could not send that just now. Please try again in a moment.'; out.classList.add('visible'); }
+    } catch (e) { out.textContent = 'We could not reach the server. Please check your connection and try again.'; out.classList.add('visible'); }
+    button.disabled = false; button.textContent = label;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const sub = document.querySelector('#submission-form');
+    if (sub) {
+      const h = hp(sub), out = document.querySelector('#submission-result');
+      sub.addEventListener('submit', e => {
+        e.preventDefault(); if (!sub.reportValidity()) return;
+        const data = Object.fromEntries(new FormData(sub).entries()); delete data.confirm; data.__hp = h.value;
+        send(sub, 'submission', data, sub.querySelector('button[type=submit]'), out, 'Thank you. Your book has been sent to the Pagecrown team. We will review it and contact you by email.');
+      });
+    }
+    const cf = document.getElementById('contact-form');
+    if (cf) {
+      const h = hp(cf), out = document.getElementById('contact-result');
+      cf.addEventListener('submit', e => {
+        e.preventDefault(); if (!cf.reportValidity()) return;
+        const d = Object.fromEntries(new FormData(cf).entries()); d.__hp = h.value;
+        send(cf, 'contact', d, cf.querySelector('button[type=submit]'), out, 'Thank you. Your message has been sent. We reply within three working days.');
+      });
+    }
+    const jf = document.getElementById('join-form');
+    if (jf) {
+      const h = hp(jf), out = document.getElementById('join-result');
+      jf.addEventListener('submit', e => {
+        e.preventDefault();
+        send(jf, 'newsletter', { email: document.getElementById('join-email').value, __hp: h.value }, jf.querySelector('button[type=submit]'), out, 'Welcome to the club. Thank you for joining.');
+      });
+    }
   });
-});
-
-// Contact form (preview only)
-document.addEventListener('DOMContentLoaded', () => {
-  const cf = document.getElementById('contact-form');
-  if (!cf) return;
-  cf.addEventListener('submit', e => {
-    e.preventDefault();
-    const r = document.getElementById('contact-result');
-    r.textContent = 'Thank you. This is a preview, so your message was not sent yet.';
-    r.classList.add('visible');
-    cf.reset();
-  });
-});
+})();

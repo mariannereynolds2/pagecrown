@@ -35,7 +35,7 @@
     ['Buy on Bookshop.org', 'https://bookshop.org/search?keywords=' + term],
     ['Find on Amazon', 'https://www.amazon.com/s?k=' + q(ep.isbn)],
     ['See it on Goodreads', 'https://www.goodreads.com/search?q=' + q(ep.isbn)],
-    ['Preview on Google Books', 'https://www.google.com/books/feeds/volumes?q=isbn:' + q(ep.isbn)]
+    ['View on Google Books', 'https://www.google.com/books/feeds/volumes?q=isbn:' + q(ep.isbn)]
   ];
   links[3][1] = 'https://books.google.com/books?vid=ISBN' + ep.isbn;
   const others = E.filter(e => e.n !== ep.n).sort((a, b) => b.n - a.n);
