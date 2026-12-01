@@ -64,13 +64,12 @@ export async function onRequestPost({ request, env }) {
   const email = clean(body.email, 200).toLowerCase();
   if (!isEmail(email)) return json({ error: "bad_email" }, 400);
   const when = new Date().toISOString();
-  let subject, text, replyTo = email;
+  let subject, text, replyTo = email, newsletterKey = null;
 
   if (form === "newsletter") {
     if (env.VOTES) {
-      const key = `sub:${(await sha(email)).slice(0, 40)}`;
-      if (await env.VOTES.get(key)) return json({ ok: true, already: true });
-      await env.VOTES.put(key, "1", { metadata: { e: email, t: when, s: "website" } });
+      newsletterKey = `sub:${(await sha(email)).slice(0, 40)}`;
+      if (await env.VOTES.get(newsletterKey)) return json({ ok: true, already: true });
     }
     subject = "New Pagecrown newsletter subscriber";
     text = `Someone joined the Pagecrown club.\n\nEmail: ${email}\nTime: ${when}`;
@@ -91,5 +90,7 @@ export async function onRequestPost({ request, env }) {
 
   const sent = await sendMail(env, { subject, text, replyTo });
   if (!sent.ok) return json({ error: "send_failed", detail: sent.status }, 502);
+  // Save the subscriber only after the email to you went out, so a failed send never hides a sign-up.
+  if (newsletterKey) await env.VOTES.put(newsletterKey, "1", { metadata: { e: email, t: when, s: "website" } });
   return json({ ok: true });
 }
