@@ -24,19 +24,34 @@
       inside: ["The journey follows the river from its Mongolian headwaters to the Sea of Okhotsk, by horse and onward through Russia and China. For a long stretch the water is a frontier. Thubron contrasts it with great rivers that bring a nation together: the Amur, he observes, divides.", "The people give the book its pulse, among them Gleb, a struggling businessman with a doubtful scheme involving antiques, and Alexander, a fishing guide. There are police detentions, declining towns and museum displays that reveal how differently two neighbours tell one past.", "Watch for the traveller himself. He is candid about exhaustion and age, including the surprise of meeting an old man in a hotel mirror."],
       asks: [["The life", ["Which early journey taught you how to listen?", "How has writing fiction changed the way you write about real people?", "What makes a place stay with you long enough to become a book?"]], ["The craft", ["What goes into your notebook at the end of a hard day?", "How do you protect people who speak to you frankly?", "How has learning languages changed what you are able to hear?"]], ["The Amur", ["Why this river, and why then?", "After your injuries in Mongolia, what made you continue?", "Which person do you still think about?", "What would you want a young traveller to notice on that border now?"]]],
       questions: [["The journey", ["What would draw someone to follow a river from source to sea?", "Which stretch of the journey would you most or least like to take?", "How does travelling on horseback change what a traveller notices?", "Which hardship told you the most about Thubron?", "How does making this journey in his eightieth year affect your reading?", "What does slow travel reveal that a flight cannot?"]], ["The river and the border", ["How can one river both separate and connect people?", "Why do you think the river carries different names along its course?", "What surprised you about the contrast between the two banks?", "How does a treaty signed centuries ago still shape daily life?", "What fears do people on each side have about their neighbours?", "Is there a border near you that shapes how people think?"]], ["People along the way", ["Which encounter stayed with you longest?", "How do guides and translators influence what the author learns?", "What did you learn about the smaller peoples of the region?", "How have people kept faith, language or custom alive under pressure?", "When might people be careful about what they tell a visiting writer?", "Whose voice would you have liked to hear more of?"]], ["History and memory", ["How does the past appear in the towns Thubron visits?", "What do monuments say about what a place wants to remember?", "Why might people feel nostalgia for a difficult era?", "How do ideas of national greatness affect ordinary lives in the book?", "Which piece of history was new to you?", "Did the history deepen the journey or slow it down for you?"]], ["The writing", ["Which description made a place clearest to you?", "How does Thubron balance his own experience with other people’s stories?", "Is a travel writer ever a neutral observer?", "Should travel books say more about current politics, or leave readers to connect them?", "How does this book change your picture of Siberia and northern China?", "Which river would you follow, and what would you hope to find?"]]],
-      links: [['On the Amur journey (RNZ)', 'https://www.rnz.co.nz/stories/2018818450/divided-river-colin-thubron-travels-the-amur-river-which-divides-russia-and-china'], ['Review of The Amur River (Travel Writing World)', 'https://www.travelwritingworld.com/review-colin-thubron-the-amur-river/'], ['Publisher author page (Penguin)', 'https://www.penguin.co.uk/authors/168648/colin-thubron'], ['Biography (Britannica)', 'https://www.britannica.com/biography/Colin-Thubron'], ['Biography (Wikipedia)', 'https://en.wikipedia.org/wiki/Colin_Thubron']] }
+      links: [['On the Amur journey (RNZ)', 'https://www.rnz.co.nz/stories/2018818450/divided-river-colin-thubron-travels-the-amur-river-which-divides-russia-and-china'], ['Review of The Amur River (Travel Writing World)', 'https://www.travelwritingworld.com/review-colin-thubron-the-amur-river/'], ['Publisher author page (Penguin)', 'https://www.penguin.co.uk/authors/168648/colin-thubron'], ['Biography (Britannica)', 'https://www.britannica.com/biography/Colin-Thubron'], ['Biography (Wikipedia)', 'https://en.wikipedia.org/wiki/Colin_Thubron']] },
+    // Add each author's photo as assets/authors/<slug>.jpg
+    { slug: 'sour-cherry', number: 4, month: 'February', links: [] },
+    { slug: 'fire-exit', number: 5, month: 'February', links: [] },
+    { slug: 'lands-of-lost-borders', number: 6, month: 'February', links: [] },
+    { slug: 'a-walk-in-the-park', number: 7, month: 'March', links: [] },
+    { slug: 'the-love-haters', number: 8, month: 'March', links: [] },
+    { slug: 'annie-bot', number: 9, month: 'March', links: [] },
+    { slug: 'the-terraformers', number: 10, month: 'April', links: [] },
+    { slug: 'the-butcher-of-the-forest', number: 11, month: 'April', links: [] },
+    { slug: 'clear', number: 12, month: 'April', links: [] },
+    { slug: 'funny-you-should-ask', number: 13, month: 'May', links: [] },
+    { slug: 'moonbound', number: 14, month: 'May', links: [] },
+    { slug: 'the-jasmine-throne', number: 15, month: 'May', links: [] }
   ];
   const book = slug => PAGECROWN_BOOKS.find(b => b.slug === slug);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function banner(a, b, tag) {
     return '<' + tag + ' class="spot-banner"' + (tag === 'a' ? ' href="spotlight.html?author=' + a.slug + '"' : '') + '>' +
       '<span class="spot-top"><img src="assets/pagecrown-logo.svg" alt=""><b>Behind the Crown</b><small>Authors Live ' + a.number + '</small></span>' +
-      '<span class="spot-art"><span class="spot-host"><img src="assets/spotlight-host.jpg" alt="Your Pagecrown host"></span><span class="spot-cover"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></span></span>' +
+      '<span class="spot-art"><span class="spot-host"><b aria-hidden="true">' + esc(b.author.split(' ').map(w => w[0]).join('')) + '</b><img src="assets/authors/' + a.slug + '.jpg" alt="' + esc(b.author) + '" onerror="this.remove()"></span><span class="spot-cover"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></span></span>' +
       '<span class="spot-name"><strong>' + esc(b.author) + '</strong><small>Authors Live: ' + esc(b.title) + '</small><i>Presented by your Pagecrown host</i></span></' + tag + '>';
   }
   const chosen = AUTHORS.find(a => a.slug === new URLSearchParams(location.search).get('author'));
   if (!chosen) {
-    document.getElementById('spotGrid').innerHTML = AUTHORS.map(a => banner(a, book(a.slug), 'a')).join('');
+    ['January', 'February', 'March', 'April', 'May'].forEach(m => {
+      document.getElementById('spot' + m).innerHTML = AUTHORS.filter(a => (a.month || 'January') === m).map(a => banner(a, book(a.slug), 'a')).join('');
+    });
     return;
   }
   const a = chosen, b = book(a.slug), p = list => list.map(t => '<p>' + esc(t) + '</p>').join('');
@@ -48,13 +63,13 @@
   const el = document.getElementById('spotDetail');
   el.hidden = false;
   el.innerHTML = '<div class="section-wrap spot-page"><p><a class="under-link" href="spotlight.html">← Back to Authors Live</a></p>' + banner(a, b, 'div') +
-    '<h1>' + esc(b.author) + '</h1><p class="spot-intro">' + esc(a.intro) + '</p>' +
-    '<h2>Getting to know ' + esc(b.author) + '</h2>' + p(a.bio) +
+    '<h1>' + esc(b.author) + '</h1>' + (a.intro ? '<p class="spot-intro">' + esc(a.intro) + '</p>' : '') +
+    (a.bio ? '<h2>Getting to know ' + esc(b.author) + '</h2>' + p(a.bio) : '') +
     '<h2>The book</h2><div class="spot-book"><a href="book.html?book=' + b.slug + '"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></a><div><h3>' + esc(b.title) + '</h3><p>' + esc(b.detail) + '</p></div></div>' +
-    '<h2>Inside the book</h2>' + p(a.inside) +
-    '<h2>Why this author, why this book</h2>' + p(a.why) +
-    '<h2>Questions for the author</h2><p>Ten questions we would love readers to put to ' + esc(b.author) + '.</p>' + qs(a.asks) +
-    '<h2>Questions about the book</h2><p>Thirty questions for your own reading or your book club.</p>' + qs(a.questions) +
+    (a.inside ? '<h2>Inside the book</h2>' + p(a.inside) : '') +
+    (a.why ? '<h2>Why this author, why this book</h2>' + p(a.why) : '') +
+    (a.asks ? '<h2>Questions for the author</h2><p>Ten questions we would love readers to put to ' + esc(b.author) + '.</p>' + qs(a.asks) : '') +
+    (a.questions ? '<h2>Questions about the book</h2><p>Thirty questions for your own reading or your book club.</p>' + qs(a.questions) : '') +
     '<h2>Find out more</h2><ul class="spot-links">' + links.map(l => '<li><a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a></li>').join('') + '</ul>' +
     '</div>';
 })();
