@@ -1,4 +1,4 @@
-// Author Spotlight: editorial features written by Pagecrown.
+// Author Talk: editorial features written by Pagecrown.
 (function () {
   const AUTHORS = [
     { slug: 'never-over', number: 1,
@@ -33,9 +33,9 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function banner(a, b, tag) {
     return '<' + tag + ' class="spot-banner"' + (tag === 'a' ? ' href="spotlight.html?author=' + a.slug + '"' : '') + '>' +
-      '<span class="spot-top"><img src="assets/pagecrown-logo.svg" alt=""><b>Behind the Crown</b><small>Spotlight ' + a.number + '</small></span>' +
+      '<span class="spot-top"><img src="assets/pagecrown-logo.svg" alt=""><b>Behind the Crown</b><small>Author Talk ' + a.number + '</small></span>' +
       '<span class="spot-art"><span class="spot-host"><img src="assets/spotlight-host.jpg" alt="Your Pagecrown host"></span><span class="spot-cover"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></span></span>' +
-      '<span class="spot-name"><strong>' + esc(b.author) + '</strong><small>Author spotlight: ' + esc(b.title) + '</small><i>Presented by your Pagecrown host</i></span></' + tag + '>';
+      '<span class="spot-name"><strong>' + esc(b.author) + '</strong><small>Author Talk: ' + esc(b.title) + '</small><i>Presented by your Pagecrown host</i></span></' + tag + '>';
   }
   const chosen = AUTHORS.find(a => a.slug === new URLSearchParams(location.search).get('author'));
   if (!chosen) {
@@ -45,11 +45,11 @@
   const a = chosen, b = book(a.slug), p = list => list.map(t => '<p>' + esc(t) + '</p>').join('');
   const q = encodeURIComponent(b.title + ' ' + b.author);
   const links = [['Find the book on Amazon', 'https://www.amazon.com/s?k=' + q], ['Find the author’s books on Amazon', 'https://www.amazon.com/s?k=' + encodeURIComponent(b.author) + '&i=stripbooks']].concat(a.links);
-  document.title = b.author + ' — Author Spotlight — Pagecrown';
+  document.title = b.author + ' — Author Talk — Pagecrown';
   document.getElementById('spotList').hidden = true;
   const el = document.getElementById('spotDetail');
   el.hidden = false;
-  el.innerHTML = '<div class="section-wrap spot-page"><p><a class="under-link" href="spotlight.html">← All spotlights</a></p>' + banner(a, b, 'div') +
+  el.innerHTML = '<div class="section-wrap spot-page"><p><a class="under-link" href="spotlight.html">← All author talks</a></p>' + banner(a, b, 'div') +
     '<h1>' + esc(b.author) + '</h1><p class="spot-intro">' + esc(a.intro) + '</p>' +
     '<h2>About the author</h2>' + p(a.bio) +
     '<h2>The book</h2><div class="spot-book"><a href="book.html?book=' + b.slug + '"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></a><div><h3>' + esc(b.title) + '</h3><p>' + esc(b.detail) + '</p></div></div>' +
