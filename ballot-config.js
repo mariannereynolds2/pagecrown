@@ -9,10 +9,24 @@ globalThis.BALLOT_CONFIG = {
   // Votes that readers sent by email. Put the real totals here, one number per book (slug).
   // They are added to the votes made on the website.
   emailVotes: {
-    voters: 0,                           // how many different people emailed their votes
+    voters: 790,                         // at least this many people: the most-voted category (Fantasy) has 790 email votes and everyone votes once per category
     note: 'Totals include votes readers sent us by email.',
     counts: {
-      // 'blood-auction': 0,
+      'blood-auction': 98,
+      'true-to-your-boots': 200,
+      'wilde-type': 111,
+      'control-raj-agrawal': 111,
+      'eco-reign': 90,
+      'the-language-of-corpses': 79,
+      'tale-of-two-ends': 69,
+      'eagle-scout-picture': 99,
+      'indelicate-deception': 120,
+      'girl-who-fell-into-myth': 300,
+      'snake-wife': 210,
+      'the-ashen-prophecy': 280,
+      'kenya-safari': 218,
+      'travelling-the-alphabet-geographically': 180,
+      'uncharted-moments': 50
     }
   },
   categories: [
