@@ -53,5 +53,5 @@
     '<h2>Why we picked it</h2>' + p(a.why) +
     '<h2>Questions for readers</h2><ul>' + a.questions.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
     '<h2>Find out more</h2><ul class="spot-links">' + links.map(l => '<li><a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a></li>').join('') + '</ul>' +
-    '<p class="spot-note">This feature was prepared by Pagecrown from published sources. It is not an interview, and the author was not involved.</p></div>';
+    '</div>';
 })();
