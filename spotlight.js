@@ -53,7 +53,7 @@
   function banner(a, b, tag) {
     return '<' + tag + ' class="spot-banner"' + (tag === 'a' ? ' href="spotlight.html?author=' + a.slug + '"' : '') + '>' +
       '<span class="spot-top"><img src="assets/pagecrown-logo.svg" alt=""><b>Behind the Crown</b><small>Authors Live ' + a.number + '</small></span>' +
-      '<span class="spot-art"><span class="spot-host"><b aria-hidden="true">' + esc(b.author.split(' ').map(w => w[0]).join('')) + '</b><img src="assets/authors/' + a.slug + '.jpg" alt="' + esc(b.author) + '" onerror="this.remove()"></span><span class="spot-cover"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></span></span>' +
+      '<span class="spot-art"><span class="spot-host"><b aria-hidden="true">' + esc(b.author.split(' ').map(w => w[0]).join('')) + '</b><img src="assets/authors/' + a.slug + '.jpg" alt="' + esc(b.author) + '" onerror="this.onerror=null;this.src=\'assets/spotlight-host.jpg\';this.alt=\'Your Pagecrown host\'"></span><span class="spot-cover"><img src="' + esc(b.cover) + '" alt="Cover of ' + esc(b.title) + '"></span></span>' +
       '<span class="spot-name"><strong>' + esc(b.author) + '</strong><small>Authors Live: ' + esc(b.title) + '</small><i>' + esc(b.genre || '') + '</i></span></' + tag + '>';
   }
   const chosen = AUTHORS.find(a => a.slug === new URLSearchParams(location.search).get('author'));
