@@ -59,7 +59,10 @@
   const chosen = AUTHORS.find(a => a.slug === new URLSearchParams(location.search).get('author'));
   if (!chosen) {
     ['January', 'February', 'March', 'April', 'May', 'June'].forEach(m => {
-      document.getElementById('spot' + m).innerHTML = AUTHORS.filter(a => (a.month || 'January') === m).map(a => banner(a, book(a.slug), 'a')).join('');
+      const list = AUTHORS.filter(a => a.bio && (a.month || 'January') === m);
+      const box = document.getElementById('spot' + m);
+      if (!list.length) { box.closest('section').remove(); return; }
+      box.innerHTML = list.map(a => banner(a, book(a.slug), 'a')).join('');
     });
     return;
   }
