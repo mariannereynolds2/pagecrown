@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/forms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ form: type, elapsed: Date.now() - started, company: payload.__hp }, payload)) });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j.ok) { out.textContent = okText; out.classList.add('visible'); form.reset(); }
-      else { out.textContent = messages[j.error] || 'We could not send that just now. Please try again in a moment.'; out.classList.add('visible'); }
+      else { out.textContent = (messages[j.error] || 'We could not send that just now. Please try again in a moment.') + (j.error === 'send_failed' ? ' (Error code ' + (j.detail || res.status) + ')' : (!messages[j.error] ? ' (Error code ' + res.status + ')' : '')); out.classList.add('visible'); }
     } catch (e) { out.textContent = 'We could not reach the server. Please check your connection and try again.'; out.classList.add('visible'); }
     button.disabled = false; button.textContent = label;
   }

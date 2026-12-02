@@ -27,7 +27,15 @@ async function sendMail(env, { subject, text, replyTo }) {
   return res.ok ? { ok: true } : { ok: false, status: res.status, detail: (await res.text()).slice(0, 300) };
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  // Test link: /api/forms?test=1&key=YOUR_ADMIN_KEY sends a test email to NOTIFY_EMAIL and shows the result.
+  if (url.searchParams.get("test") === "1") {
+    if (!env.ADMIN_KEY || url.searchParams.get("key") !== env.ADMIN_KEY) return new Response("Not found", { status: 404 });
+    if (!env.RESEND_API_KEY || !env.NOTIFY_EMAIL) return json({ ok: false, problem: "RESEND_API_KEY or NOTIFY_EMAIL is missing. Add both, then retry the deployment." });
+    const sent = await sendMail(env, { subject: "Pagecrown test email", text: "If you can read this, your Pagecrown forms are connected.\n\nContact messages, newsletter sign-ups and book entries will arrive here." });
+    return json(sent.ok ? { ok: true, sentTo: env.NOTIFY_EMAIL, note: "Check your inbox and spam folder." } : { ok: false, resendStatus: sent.status, resendSays: sent.detail, hint: sent.status === 403 || sent.status === 422 ? "With Resend's free sender, NOTIFY_EMAIL must be the same email you used to sign up to Resend." : sent.status === 401 ? "The API key is wrong or was not saved. Create a new one and update RESEND_API_KEY." : "See the message above." });
+  }
   return json({ ok: true, email: Boolean(env.RESEND_API_KEY && env.NOTIFY_EMAIL), newsletterStore: Boolean(env.VOTES) });
 }
 
@@ -56,13 +64,12 @@ export async function onRequestPost({ request, env }) {
   const email = clean(body.email, 200).toLowerCase();
   if (!isEmail(email)) return json({ error: "bad_email" }, 400);
   const when = new Date().toISOString();
-  let subject, text, replyTo = email;
+  let subject, text, replyTo = email, newsletterKey = null;
 
   if (form === "newsletter") {
     if (env.VOTES) {
-      const key = `sub:${(await sha(email)).slice(0, 40)}`;
-      if (await env.VOTES.get(key)) return json({ ok: true, already: true });
-      await env.VOTES.put(key, "1", { metadata: { e: email, t: when, s: "website" } });
+      newsletterKey = `sub:${(await sha(email)).slice(0, 40)}`;
+      if (await env.VOTES.get(newsletterKey)) return json({ ok: true, already: true });
     }
     subject = "New Pagecrown newsletter subscriber";
     text = `Someone joined the Pagecrown club.\n\nEmail: ${email}\nTime: ${when}`;
@@ -83,5 +90,7 @@ export async function onRequestPost({ request, env }) {
 
   const sent = await sendMail(env, { subject, text, replyTo });
   if (!sent.ok) return json({ error: "send_failed", detail: sent.status }, 502);
+  // Save the subscriber only after the email to you went out, so a failed send never hides a sign-up.
+  if (newsletterKey) await env.VOTES.put(newsletterKey, "1", { metadata: { e: email, t: when, s: "website" } });
   return json({ ok: true });
 }
