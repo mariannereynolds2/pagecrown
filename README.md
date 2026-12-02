@@ -16,7 +16,7 @@ python -m http.server 8000
 
 Then visit http://localhost:8000.
 
-## Important before public launch
-The submission form currently stores data in the visitor's browser `localStorage` only. It does not send submissions to Pagecrown or email confirmations. The ballot is intentionally closed and does not collect votes. Do not treat this as a production voting system.
+## Operational notes
+The book submission and contact forms send entries to the configured server endpoint. The monthly ballot uses the Cloudflare Pages Function in `functions/` and requires its vote store and environment bindings to be configured. Check the API health endpoint and the current `ballot-config.js` dates before each voting cycle. Do not assume a ballot is open solely because its page is visible.
 
-Before launch, connect a backend/database, admin authentication, file storage for book covers, email delivery, spam protection, and server-side vote verification/rate limits. Add published eligibility, privacy, data-retention, and award rules. Payment must remain separate from editorial selection and award outcomes.
+Keep admin credentials private. Review the published eligibility, privacy, data-retention, and award rules regularly. Payment must remain separate from editorial selection, reader voting, and award outcomes.
