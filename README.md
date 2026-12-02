@@ -4,7 +4,7 @@ A responsive static-site starter for Pagecrown, including:
 - Homepage and responsive mobile navigation
 - How It Works page with the monthly award process and fairness principles
 - Author submission form (browser-only demo storage)
-- Monthly ballot pre-launch page
+- Live monthly ballot with a seven-day voting window and live vote counts
 - Original editorial hero image in `assets/hero-reader.jpg`
 
 ## Preview locally
