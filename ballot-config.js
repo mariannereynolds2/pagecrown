@@ -9,24 +9,24 @@ globalThis.BALLOT_CONFIG = {
   // Votes that readers sent by email. Put the real totals here, one number per book (slug).
   // They are added to the votes made on the website.
   emailVotes: {
-    voters: 790,                         // at least this many people: the most-voted category (Fantasy) has 790 email votes and everyone votes once per category
+    voters: 1220,                         // at least this many people: the most-voted category (Fantasy) has 790 email votes and everyone votes once per category
     note: 'Totals include votes readers sent us by email.',
     counts: {
-      'blood-auction': 98,
-      'true-to-your-boots': 200,
-      'wilde-type': 111,
-      'control-raj-agrawal': 111,
-      'eco-reign': 90,
-      'the-language-of-corpses': 79,
-      'tale-of-two-ends': 69,
-      'eagle-scout-picture': 99,
-      'indelicate-deception': 120,
-      'girl-who-fell-into-myth': 300,
-      'snake-wife': 210,
-      'the-ashen-prophecy': 280,
-      'kenya-safari': 218,
-      'travelling-the-alphabet-geographically': 180,
-      'uncharted-moments': 50
+      'blood-auction': 220,
+      'true-to-your-boots': 218,
+      'wilde-type': 167,
+      'control-raj-agrawal': 231,
+      'eco-reign': 210,
+      'the-language-of-corpses': 96,
+      'tale-of-two-ends': 169,
+      'eagle-scout-picture': 219,
+      'indelicate-deception': 235,
+      'girl-who-fell-into-myth': 500,
+      'snake-wife': 360,
+      'the-ashen-prophecy': 360,
+      'kenya-safari': 418,
+      'travelling-the-alphabet-geographically': 250,
+      'uncharted-moments': 130
     }
   },
   categories: [
